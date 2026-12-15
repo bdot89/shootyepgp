@@ -550,7 +550,21 @@ function sepgp:OnUpdate(elapsed)
   end
 end
 
+-- Guild bank characters: EPGP must NEVER write their officer notes (they hold
+-- the EGM bank tag). Every write to them is refused, addon or hand edit.
+sepgp.bankChars = { errorbank = true, errorboe = true, errorherbs = true, errorauction = true }
+function sepgp:isBankChar(name)
+  return name ~= nil and sepgp.bankChars[string.lower(name)] == true
+end
+
 function sepgp:GuildRosterSetOfficerNote(index,note,fromAddon)
+  local bankname = GetGuildRosterInfo(index)
+  if self:isBankChar(bankname) then
+    if not fromAddon then
+      self:defaultPrint(string.format("|cffff0000%s is a guild bank character - officer note locked, not changed.|r",bankname))
+    end
+    return
+  end
   if (fromAddon) then
     self.hooks["GuildRosterSetOfficerNote"](index,note)
   else
